@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>二選一挑戰</title>
+<meta name="theme-color" content="#ff3355">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="二選一">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff3355'/%3E%3Ctext x='32' y='43' font-size='28' font-weight='900' text-anchor='middle' fill='white' font-family='sans-serif'%3EVS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 輕快、乾淨，像綜藝節目的對決看板
+   IDEA: 兩張並排的卡牌，中間一顆 VS 徽章
+   PICTURE: 對決畫面本身就是主角，首頁是兩張傾斜卡牌
+   COLOUR/TYPE: 白底（夜間深灰）＋對決紅 #ff3355；Noto Sans TC 粗黑
+   LAYOUT: 手機直式優先，卡片左右並排，桌面最寬 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121216);--ink:light-dark(#141418,#f3f3f5);--sub:light-dark(#6b6b76,#a2a2ad);--line:light-dark(#e8e8ee,#2a2a32);--card:light-dark(#f4f4f7,#1d1d23);--acc:#ff3355;--acc2:light-dark(#ffe3e8,#3a1820)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+.app{max-width:760px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),14px) max(env(safe-area-inset-right),16px) max(env(safe-area-inset-bottom),16px) max(env(safe-area-inset-left),16px)}
+.screen{display:none;flex:1;flex-direction:column}.screen.on{display:flex}
+h1{font-size:clamp(34px,9vw,48px);line-height:1.05;font-weight:900;margin:6px 0 4px;letter-spacing:.02em}
+h1 b{color:var(--acc)}
+.lead{color:var(--sub);margin:0 0 18px}
+.hero{position:relative;height:150px;margin:6px 0 10px}
+.hero i{position:absolute;top:10px;width:96px;height:128px;border-radius:14px;background:var(--card);border:2px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.12)}
+.hero i:nth-child(1){left:calc(50% - 120px);transform:rotate(-8deg);background:linear-gradient(160deg,#ffd2da,#ff8ea3)}
+.hero i:nth-child(2){left:calc(50% + 24px);transform:rotate(8deg);background:linear-gradient(160deg,#d6e4ff,#8eaeff)}
+.hero .vs{left:calc(50% - 30px);top:46px}
+.vs{position:absolute;width:60px;height:60px;border-radius:50%;background:var(--acc);color:#fff;font-weight:900;font-size:22px;display:grid;place-items:center;border:4px solid var(--bg);z-index:3;box-shadow:0 6px 16px rgba(255,51,85,.35)}
+.lab{font-weight:700;font-size:14px;color:var(--sub);margin:16px 0 8px}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chip,.cat{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;font:inherit;font-weight:700;cursor:pointer;min-height:44px;padding:6px 10px}
+.cat{padding:10px 4px;font-size:15px}
+.cat small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+.cat[aria-pressed=true],.chip[aria-pressed=true]{border-color:var(--acc);background:var(--acc2);color:var(--ink)}
+.cat:disabled{opacity:.45;cursor:default}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg .chip{text-align:left;padding:10px 12px}
+.seg .chip small{display:block;font-weight:400;font-size:13px;color:var(--sub)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.num{width:110px;font:inherit;font-size:18px;font-weight:700;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.num:focus,.chip:focus-visible,.cat:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:13px;color:var(--sub);margin:8px 0 0;min-height:20px}
+.btn{display:block;width:100%;border:0;border-radius:16px;background:var(--acc);color:#fff;font:inherit;font-size:19px;font-weight:900;padding:15px;cursor:pointer;margin-top:22px;min-height:52px;letter-spacing:.1em}
+.btn.ghost{background:var(--card);color:var(--ink);font-size:16px;letter-spacing:0;margin-top:10px}
+.btn:active{transform:scale(.98)}
+.flt{margin-top:14px;border:2px solid var(--line);border-radius:14px}
+.flt summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:48px;font-weight:700}
+.flt summary::-webkit-details-marker{display:none}
+.flt summary .fs{flex:1;font-weight:400;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flt summary .fs.on{color:var(--acc);font-weight:700}
+.flt summary::after{content:'›';font-size:22px;color:var(--sub);transition:transform .2s}
+.flt[open] summary::after{transform:rotate(90deg)}
+.fb{padding:0 14px 14px}
+.fb .lab{margin-top:10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags .chip{min-height:38px;padding:4px 12px;font-size:14px}
+.tags .chip.cus{border-style:dashed}
+.dual{position:relative;height:44px}
+.dual .trk{position:absolute;left:11px;right:11px;top:19px;height:6px;border-radius:3px;background:var(--line)}
+.dual .trk i{position:absolute;top:0;bottom:0;background:var(--acc);border-radius:3px}
+.dual input{position:absolute;inset:0;width:100%;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;height:44px}
+.dual input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--acc);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.dual input::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--acc);cursor:pointer}
+.dual input::-moz-range-track{background:none}
+.dual input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--acc);outline-offset:2px}
+.yr{width:96px;font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.tin{flex:1;min-width:120px;font:inherit;font-size:16px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.yr:focus,.tin:focus{outline:3px solid var(--acc);outline-offset:1px}
+.cnt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:14px}
+.cnt b{color:var(--acc)}
+.clr{border:0;background:none;color:var(--sub);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;min-height:44px}
+.foot{font-size:12px;color:var(--sub);margin-top:auto;padding-top:20px}
+.foot a{color:var(--sub)}
+/* play */
+.top{display:flex;align-items:center;gap:10px}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:22px;cursor:pointer;flex:none}
+.stage{flex:1;text-align:center}
+.stage b{display:block;font-size:18px;font-weight:900}
+.stage span{font-size:13px;color:var(--sub)}
+.bar{height:6px;border-radius:3px;background:var(--line);margin:12px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.ask{text-align:center;color:var(--sub);font-size:14px;margin:6px 0 10px}
+.duel{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:3vh}
+.duel .vs{left:50%;top:38%;transform:translate(-50%,-50%);width:52px;height:52px;font-size:19px;pointer-events:none}
+.pick{border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.pick .im{position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:var(--card);box-shadow:0 8px 22px rgba(0,0,0,.14);border:3px solid transparent;transition:border-color .2s}
+.pick img{width:100%;height:100%;object-fit:cover;display:block}
+.im.noimg{display:grid;place-items:end center;padding-bottom:18px;background:linear-gradient(160deg,var(--acc2),var(--card))}
+.im.noimg::after{content:attr(data-n);font-weight:900;font-size:20px;padding:14px;text-align:center;line-height:1.3}
+.pick .sc{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:2px 7px}
+.pick .st{position:absolute;right:8px;top:8px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:2px 7px}
+.pick .nm{font-weight:900;font-size:16px;line-height:1.3;margin-top:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pick .sr{font-size:11px;color:var(--sub);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick .zh{font-weight:700;font-size:14px;line-height:1.3;color:var(--ink);opacity:.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pick .og{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(hover:hover){.pick:hover .im{border-color:var(--acc)}}
+.pick.win{transform:scale(1.04)}.pick.win .im{border-color:var(--acc)}
+.pick.lose{opacity:0;transform:translateY(30px) scale(.9)}
+.pick.enter{opacity:0;transform:translateY(-24px)}
+.confirm{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9;place-items:center;padding:20px}
+.confirm.on{display:grid}
+.confirm div{background:var(--bg);border-radius:18px;padding:20px;width:min(340px,100%);text-align:center}
+.confirm p{margin:0 0 8px;font-weight:700;font-size:17px}
+/* loading */
+.load{flex:1;display:grid;place-items:center;text-align:center}
+.spin{width:46px;height:46px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--acc);animation:sp 0.9s linear infinite;margin:0 auto 14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* result */
+.crown{text-align:center;margin-top:8px}
+.crown .tag{display:inline-block;background:var(--acc);color:#fff;font-weight:900;border-radius:999px;padding:4px 16px;font-size:14px;letter-spacing:.1em}
+.crown .im{width:min(58vw,250px);aspect-ratio:3/4;margin:14px auto 10px;border-radius:18px;overflow:hidden;border:4px solid var(--acc);box-shadow:0 14px 34px rgba(255,51,85,.3);animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
+.crown img{width:100%;height:100%;object-fit:cover;display:block}
+.crown h2{font-size:clamp(24px,6.5vw,32px);line-height:1.15;margin:0 0 4px;font-weight:900}
+.crown .rzh{font-size:17px;font-weight:700;color:var(--ink);margin:0 0 4px}
+.rank .t small{display:block;font-size:13px;font-weight:400;color:var(--sub)}
+.crown p{margin:0;color:var(--sub);font-size:14px}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.rank{list-style:none;padding:0;margin:18px 0 0;border-top:1px solid var(--line)}
+.rank li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rank img{width:42px;height:56px;border-radius:8px;object-fit:cover;flex:none;background:var(--card)}
+.rank .p{width:52px;flex:none;font-weight:900;color:var(--acc);font-size:14px;white-space:nowrap}
+.rank .t{flex:1;font-weight:700;font-size:15px;line-height:1.3}
+.rank .w{font-size:13px;color:var(--sub);white-space:nowrap}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.btns .btn{margin-top:10px;font-size:16px;letter-spacing:0}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+@media(min-width:600px){.duel{gap:28px}.pick .nm{font-size:19px}.duel .vs{width:64px;height:64px;font-size:22px}}
+@media(prefers-reduced-motion:reduce){.pick,.crown .im{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<section class="screen on" id="home">
+  <div class="hero"><i></i><i></i><span class="vs">VS</span></div>
+  <h1>二選一<b>挑戰</b></h1>
+  <p class="lead">每次只能留一個，看看誰是你心中的第一名。</p>
+
+  <div class="lab">挑戰類別</div>
+  <div class="cats" id="cats"></div>
+
+  <details class="flt" id="flt">
+    <summary>篩選題庫<span class="fs" id="fsum">不限</span></summary>
+    <div class="fb">
+      <div class="lab" id="tlab">類型標籤（多選＝同時符合）</div><p class="note" id="tnote" style="margin:-4px 0 8px"></p>
+      <div class="tags" id="tags"></div>
+      <div class="row" id="tinrow" style="margin-top:8px"><input class="tin" id="tin" placeholder="自訂標籤，例如：京阿尼" enterkeyhint="done"><button class="chip" id="tadd">加入</button></div>
+      <div class="lab"><span id="ylab">時期</span> <b id="yrl" style="color:var(--ink);margin-left:6px"></b></div>
+      <div class="dual" id="dual"><div class="trk"><i id="trkf"></i></div><input type="range" id="y1" min="1950" max="2026" step="1" aria-label="起始年份"><input type="range" id="y2" min="1950" max="2026" step="1" aria-label="結束年份"></div>
+      <div class="row" style="justify-content:space-between;font-size:12px;color:var(--sub)"><span>1950</span><span>2026</span></div>
+      <div class="tags" id="eras" style="margin-top:6px"></div>
+      <div id="scorebox"><div class="lab">最低評分</div>
+      <div class="row" id="scores"></div></div>
+      <div class="cnt"><span id="fcnt">　</span><button class="clr" id="fclr">清除篩選</button></div>
+    </div>
+  </details>
+
+  <div class="lab">比賽模式</div>
+  <div class="seg" id="modes">
+    <button class="chip" data-m="arena">擂台制<small>贏的留下，輸的換人</small></button>
+    <button class="chip" data-m="cup">淘汰賽<small>兩兩對決，晉級到決賽</small></button>
+  </div>
+
+  <div class="lab" id="nlab">要比幾輪</div>
+  <div class="row" id="presets"></div>
+  <div class="row" style="margin-top:8px"><input class="num" id="n" type="number" inputmode="numeric" min="1" step="1"> <span id="nunit" style="color:var(--sub)">輪</span></div>
+
+  <div class="lab">題目範圍（依多站綜合評分排行）</div>
+  <div class="row" id="ranges"></div>
+  <p class="note" id="note"></p>
+
+  <button class="btn" id="go">開始挑戰</button>
+  <p class="foot" id="foot"></p>
+</section>
+
+<section class="screen" id="loading">
+  <div class="load"><div><div class="spin"></div><b id="ltxt">正在準備題目…</b><p class="note" id="lsub"></p>
+  <button class="btn ghost" id="lback" style="display:none">回首頁</button></div></div>
+</section>
+
+<section class="screen" id="play">
+  <div class="top">
+    <button class="x" id="quit" aria-label="離開">×</button>
+    <div class="stage"><b id="stage"></b><span id="sub"></span></div>
+    <span style="width:44px"></span>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <p class="ask">點選你更喜歡的那一個</p>
+  <div class="duel">
+    <button class="pick" id="L"></button>
+    <button class="pick" id="R"></button>
+    <span class="vs">VS</span>
+  </div>
+</section>
+
+<section class="screen" id="result">
+  <div class="crown"><span class="tag" id="rtag">冠軍</span><div class="im"><img id="rimg" alt=""></div><h2 id="rname"></h2><p class="rzh" id="rzh"></p><p id="rinfo"></p></div>
+  <ul class="rank" id="rlist"></ul>
+  <div class="btns"><button class="btn" id="again">再玩一次</button><button class="btn ghost" id="copy">複製結果</button></div>
+  <button class="btn ghost" id="home2">回首頁</button>
+</section>
+
+</div>
+<div class="confirm" id="cf"><div><p>確定放棄這場挑戰？</p><span class="note">目前的進度不會保存</span><div class="btns"><button class="btn ghost" id="cfno">繼續玩</button><button class="btn" id="cfyes">放棄</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
+<script>
+{
+const CATS=[
+  {k:'anime',n:'動漫',t:2,u:'部'},
+  {k:'game',n:'遊戲',t:4,u:'款'},
+  {k:'music',n:'音樂專輯',t:3,u:'張'},
+  {k:'real',n:'影視劇',t:6,u:'部'},
+  {k:'book',n:'書籍漫畫',t:1,u:'本'},
+  {k:'sport',n:'體育',u:'位'},
+  {k:'star',n:'名人',u:'位'},
+  {k:'song',n:'歌曲',u:'首'},
+  {k:'twsinger',n:'台灣歌手',u:'位'}
+];
+const RANGES=[100,300,1000];
+const TAGS={
+  anime:[['TV 動畫','fmt:TV'],['劇場版','fmt:MOVIE'],['OVA','fmt:OVA'],['戀愛','恋爱'],['奇幻','奇幻'],['科幻','科幻'],['熱血','热血'],['搞笑','搞笑'],['校園','校园'],['日常','日常'],['治癒','治愈'],['懸疑','悬疑'],['運動','运动'],['百合','百合'],['機戰','机战'],['原創','原创'],['漫畫改','漫画改'],['輕小說改','轻小说改']],
+  game:[['PC','plat:PC'],['PlayStation','plat:PS'],['Switch','plat:NS'],['手機','plat:MOB'],['Roguelike','Roguelike'],['音樂節奏','音游'],['MMORPG','MMORPG'],['乙女向','乙女向'],['RPG','RPG'],['動作','ACT'],['冒險','AVG'],['戀愛','恋爱'],['解謎','解谜'],['射擊','射击'],['策略','策略'],['模擬','模拟'],['格鬥','格斗'],['開放世界','开放世界'],['獨立遊戲','独立游戏'],['恐怖','恐怖']],
+  music:[['動畫歌曲','ACG'],['原聲帶','OST'],['J-POP','J-POP'],['VOCALOID','VOCALOID'],['搖滾','摇滚'],['偶像','偶像'],['角色歌','角色歌'],['同人','同人']],
+  real:[['日劇','日剧'],['美劇','美剧'],['英劇','英剧'],['韓劇','韩剧'],['電影','电影'],['喜劇','喜剧'],['科幻','科幻'],['懸疑','悬疑'],['愛情','爱情'],['紀錄片','纪录片'],['特攝','特摄']],
+  song:[['流行','genre:Q37073'],['搖滾','genre:Q11399'],['嘻哈','genre:Q11401'],['節奏藍調','genre:Q45981'],['電子','genre:Q9778'],['K-pop','genre:Q213665'],['J-pop','genre:Q131578'],['華語流行','genre:Q1501019']],
+  twsinger:[['金曲獎得主','gma:any'],['華語歌王','gma:mm'],['華語歌后','gma:mf'],['台語歌王','gma:tm'],['台語歌后','gma:tf'],['客語歌手獎','gma:hk'],['原住民語歌手獎','gma:ab'],['最佳新人','gma:nw'],['最佳樂團','gma:bd'],['最佳演唱組合','gma:gp'],['男歌手','sex:m'],['女歌手','sex:f'],['樂團／組合','kind:band']],
+  star:[['演員','occ:Q33999'],['歌手','occ:Q177220'],['模特兒','occ:Q4610556'],['導演','occ:Q2526255'],['作家','occ:Q36180'],['YouTuber','occ:Q17125263'],['台灣','ctry:Q865'],['日本','ctry:Q17'],['韓國','ctry:Q884'],['美國','ctry:Q30'],['英國','ctry:Q145'],['中國','ctry:Q148']],
+  sport:[['奧運獎牌得主','med:3'],['NBA','lg:Q155223'],['MLB','lg:Q1163715'],['英超','lg:Q9448'],['中華職棒','lg:Q717976'],['男','sex:Q6581097'],['女','sex:Q6581072'],['現役（推算）','act:on'],['退役（推算）','act:off'],['足球','occ:Q937857'],['籃球','occ:Q3665646'],['棒球','occ:Q10871364'],['網球','occ:Q10833314'],['田徑','occ:Q11513337'],['游泳','occ:Q10843402'],['羽球','occ:Q13141064'],['桌球','occ:Q13382519'],['拳擊','occ:Q11338576'],['賽車','occ:Q378622'],['台灣','ctry:Q865'],['日本','ctry:Q17'],['韓國','ctry:Q884'],['美國','ctry:Q30']],
+  book:[['漫畫','漫画'],['輕小說','轻小说'],['小說','小说'],['推理','推理'],['科幻','科幻'],['奇幻','奇幻'],['戀愛','恋爱'],['百合','百合'],['熱血','热血'],['短篇','短篇']]
+};
+const SCORES=[0,6,7,8];
+const YMIN=1950,YMAX=2026;
+const ERAS=[['不限',1950,2026],['1950–79',1950,1979],['80 年代',1980,1989],['90 年代',1990,1999],['2000 年代',2000,2009],['2010 年代',2010,2019],['2020 年後',2020,2026]];
+const $=s=>document.getElementById(s);
+let tw=s=>s;
+let cn=s=>s;
+try{if(window.OpenCC){const c=OpenCC.Converter({from:'cn',to:'twp'});tw=s=>{try{return c(s)}catch(e){return s}};const d=OpenCC.Converter({from:'twp',to:'cn'});cn=s=>{try{return d(s)}catch(e){return s}}}}catch(e){}
+
+const S={cat:'anime',mode:'arena',n:{arena:20,cup:16},range:300,f:{tags:[],y1:'',y2:'',score:0}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('pick1')||'{}'))}catch(e){}
+if(!RANGES.includes(S.range))S.range=300;
+if(!S.f||!Array.isArray(S.f.tags))S.f={tags:[],y1:'',y2:'',score:0};
+const save=()=>{try{localStorage.setItem('pick1',JSON.stringify(S))}catch(e){}};
+const cat=()=>CATS.find(c=>c.k===S.cat)||CATS[0];
+
+function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);window.scrollTo(0,0)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- home ---------- */
+function renderHome(){
+  $('cats').innerHTML=CATS.map(c=>`<button class="cat" data-k="${c.k}" aria-pressed="${c.k===S.cat}" ${c.soon?'disabled':''}>${c.n}${c.soon?'<small>準備中</small>':''}</button>`).join('');
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
+  const arena=S.mode==='arena';
+  $('nlab').textContent=arena?'要比幾輪（不設上限）':'幾位參賽者（不設上限）';
+  $('nunit').textContent=arena?'輪':'位';
+  $('n').min=arena?1:2;
+  $('n').value=S.n[S.mode];
+  const pre=arena?[10,20,50,100]:[8,16,32,64];
+  $('presets').innerHTML=pre.map(v=>`<button class="chip" data-v="${v}" aria-pressed="${v==S.n[S.mode]}">${v}</button>`).join('');
+  $('ranges').innerHTML=RANGES.map(v=>`<button class="chip" data-r="${v}" aria-pressed="${v===S.range}">熱門前 ${v}</button>`).join('');
+  renderFilter();
+  noteUpdate();
+  const L={bgm:'<a href="https://bgm.tv" target="_blank" rel="noopener">Bangumi</a>',al:'<a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>',kt:'<a href="https://kitsu.app" target="_blank" rel="noopener">Kitsu</a>',ol:'<a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>',wd:'<a href="https://www.wikidata.org" target="_blank" rel="noopener">維基數據</a>',caa:'<a href="https://coverartarchive.org" target="_blank" rel="noopener">Cover Art Archive</a>',it:'<a href="https://music.apple.com" target="_blank" rel="noopener">Apple Music</a>',zhwp:'<a href="https://zh.wikipedia.org/wiki/%E9%87%91%E6%9B%B2%E7%8D%8E" target="_blank" rel="noopener">維基百科（金曲獎歷屆名單）</a>'};
+  const C=cfg(),ks=[...new Set(C.src.map(x=>isWd(x)?'wd':x))];if(C.src.includes('tw'))ks.push('zhwp');if(C.src.some(x=>x==='wdSong'||x==='wdAlbum'))ks.push('caa');
+  $('foot').innerHTML='題庫來源：'+ks.map(x=>L[x]).join('、')+(C.rank==='score'?'，依綜合評分排行後隨機抽題。':'，依各站名次（維基數據以條目語言數代表知名度）綜合排行後隨機抽題。');
+  if(S.cat==='song'&&S.f.tags.some(t=>t.startsWith('artist:')))$('foot').innerHTML='題庫來源：'+L.it+'，依熱門程度排行後隨機抽題。';
+}
+function need(){const n=S.n[S.mode];return S.mode==='arena'?n+1:n}
+function noteUpdate(){
+  const n=S.n[S.mode],c=cat();
+  let t=S.mode==='arena'?`共 ${n} 輪，需要 ${n+1} ${c.u}作品。`:`共 ${n} 位參賽，要選 ${Math.max(n-1,0)} 次。`;
+  if(S.mode==='cup'&&n>2&&(n&(n-1)))t+='人數不是 2 的次方，第一輪會有人直接晉級。';
+  if(need()>S.range)t+=`超過範圍，會自動擴大到前 ${need()}。`;
+  $('note').textContent=t;
+}
+$('cats').onclick=e=>{const b=e.target.closest('.cat');if(!b||b.disabled)return;if(S.cat!==b.dataset.k)S.f.tags=[];S.cat=b.dataset.k;save();renderHome();prefetch()};
+/* 維基數據查詢較慢：選好類別就先在背景查 */
+function prefetch(){if(cfg().src.some(isWd))candidates(Math.max(S.range,need()),()=>{}).catch(()=>{})}
+/* ---------- filter ---------- */
+const tagLabel=t=>{const hit=(TAGS[S.cat]||[]).find(x=>x[1]===t);if(hit)return hit[0];if(t.startsWith('team:'))return t.split('|')[1]||t;if(t.startsWith('artist:'))return '歌手：'+t.slice(7);return tw(t)};
+function renderFilter(){
+  const f=S.f,pre=TAGS[S.cat]||[],preV=pre.map(x=>x[1]);
+  $('tags').innerHTML=pre.map(([l,v])=>`<button class="chip" data-t="${esc(v)}" aria-pressed="${f.tags.includes(v)}">${esc(l)}</button>`).join('')+
+    f.tags.filter(t=>!preV.includes(t)).map(t=>`<button class="chip cus" data-t="${esc(t)}" aria-pressed="true">${esc(tagLabel(t))} ×</button>`).join('');
+  const C=cfg(),hasBgm=C.src.includes('bgm'),allWd=C.src.every(isWd);
+  const inp=hasBgm?'自訂標籤，例如：京阿尼':S.cat==='sport'?'指定球隊，例如：洛杉磯湖人':S.cat==='song'?'指定歌手或樂團，例如：周杰倫':'';
+  $('tinrow').style.display=inp?'':'none';$('tin').placeholder=inp;$('tadd').textContent=S.cat==='song'?'指定':'加入';$('scorebox').style.display=allWd?'none':'';
+  $('tlab').textContent=allWd?'條件（多選＝同時符合）':'類型標籤（多選＝同時符合）';
+  $('tnote').textContent=S.cat==='sport'?'「現役／退役」依退役年份與年齡推算，可能不準':S.cat==='song'&&S.f.tags.some(t=>t.startsWith('artist:'))?'指定歌手時資料改用 Apple Music，曲風條件不適用':'';
+  $('ylab').textContent=S.cat==='twsinger'?(f.tags.some(t=>t.startsWith('gma:'))?'得獎年份':'出生／成立年份'):C.year||'時期';
+  $('y1').value=f.y1||YMIN;$('y2').value=f.y2||YMAX;paintYears();
+  $('eras').innerHTML=ERAS.map(([l,a,b])=>`<button class="chip" data-a="${a}" data-b="${b}" aria-pressed="${(f.y1||'')==(a===YMIN?'':String(a))&&(f.y2||'')==(b===YMAX?'':String(b))}">${l}</button>`).join('');
+  $('scores').innerHTML=SCORES.map(v=>`<button class="chip" data-s="${v}" aria-pressed="${v===f.score}">${v?v+' 分以上':'不限'}</button>`).join('');
+  const parts=[...f.tags.map(tagLabel)];
+  if(f.y1||f.y2)parts.push(f.y1&&f.y2?`${f.y1}–${f.y2}`:f.y1?`${f.y1} 以後`:`${f.y2} 以前`);
+  if(f.score)parts.push(`${f.score} 分以上`);
+  $('fsum').textContent=parts.length?parts.join('、'):'不限';$('fsum').classList.toggle('on',parts.length>0);
+  countLater();
+}
+const hasFilter=()=>S.f.tags.length||S.f.y1||S.f.y2||S.f.score;
+function fchg(){save();renderHome()}
+$('tags').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const t=b.dataset.t,a=S.f.tags;const i=a.indexOf(t);i<0?a.push(t):a.splice(i,1);fchg()};
+$('scores').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;S.f.score=+b.dataset.s;fchg()};
+async function addTag(){
+  const v=$('tin').value.trim();if(!v)return;
+  if(S.cat==='song'){S.f.tags=S.f.tags.filter(t=>!t.startsWith('artist:'));S.f.tags.push('artist:'+v);$('tin').value='';return fchg()}
+  if(S.cat==='sport'){
+    $('tadd').textContent='搜尋中…';
+    try{const j=await getJSON('https://www.wikidata.org/w/api.php?action=wbsearchentities&search='+encodeURIComponent(v)+'&language=zh&uselang=zh-tw&type=item&limit=5&format=json&origin=*');
+      const h=(j.search||[]).find(x=>/team|club|隊|俱樂部|球團|fc/i.test((x.description||'')+' '+(x.label||'')))||(j.search||[])[0];
+      if(!h){toast('找不到這支球隊');return}
+      const t='team:'+h.id+'|'+tw(h.label);if(!S.f.tags.some(x=>x.startsWith('team:'+h.id)))S.f.tags.push(t);$('tin').value='';fchg();
+    }catch(e){toast('查詢失敗，請再試一次')}finally{$('tadd').textContent='加入'}
+    return;
+  }
+  const t=cn(v);if(!S.f.tags.includes(t))S.f.tags.push(t);$('tin').value='';fchg();
+}
+$('tadd').onclick=addTag;$('tin').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTag()}};
+function paintYears(){
+  let a=+$('y1').value,b=+$('y2').value;
+  const span=YMAX-YMIN;$('trkf').style.left=((a-YMIN)/span*100)+'%';$('trkf').style.right=((YMAX-b)/span*100)+'%';
+  $('yrl').textContent=a===YMIN&&b===YMAX?'不限':`${a} – ${b}`;
+}
+function yinput(e){
+  let a=+$('y1').value,b=+$('y2').value;
+  if(a>b){if(e&&e.target.id==='y1')$('y1').value=a=b;else $('y2').value=b=a}
+  paintYears();
+}
+function ycommit(){const a=+$('y1').value,b=+$('y2').value;S.f.y1=a>YMIN?String(a):'';S.f.y2=b<YMAX?String(b):'';fchg()}
+for(const id of ['y1','y2']){$(id).oninput=yinput;$(id).onchange=ycommit}
+$('eras').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const a=+b.dataset.a,z=+b.dataset.b;S.f.y1=a>YMIN?String(a):'';S.f.y2=z<YMAX?String(z):'';fchg()};
+$('fclr').onclick=()=>{S.f={tags:[],y1:'',y2:'',score:0};fchg()};
+let ct,cseq=0;
+function countLater(){clearTimeout(ct);$('fcnt').textContent='計算符合的題目…';ct=setTimeout(async()=>{const my=++cseq;const pl=plan(),parts=[];
+  const job=[];
+  if(pl.bgm)job.push(Promise.all(pl.bgm.alts.map(a=>bgmPage(0,1,pl.bgm,a))).then(r=>['bgm',r.reduce((n,j)=>n+(j.total||0),0)]));
+  if(pl.al)job.push(alPage(pl.al,1,1).then(p=>['al',p.pageInfo.total||0]));
+  if(pl.kt)job.push(getJSON(ktURL(pl.kt,0,1)).then(j=>['kt',(j.meta&&j.meta.count)||0]));
+  if(pl.ol)job.push(getJSON(olURL(pl.ol,1,1)).then(j=>['ol',j.numFound||0]));
+  const wd=Object.keys(pl).filter(s=>isWd(s)||s==='it');
+  const r=await Promise.all(job.map(x=>x.catch(()=>null)));if(my!==cseq)return;
+  const ok=r.filter(Boolean);if(!ok.length&&!wd.length){$('fcnt').textContent=Object.keys(pl).length?'無法計算數量（離線？）':'目前的條件沒有網站支援，請調整';return}
+  const skip=[...new Set(cfg().src.filter(x=>!pl[x]).map(x=>SRC[x]))];
+  $('fcnt').innerHTML=(ok.length?'符合條件：'+ok.map(([k,n])=>`${SRC[k]} <b>${n>=5000?'5000+':n}</b>`).join('・'):'')+(wd.length?`${ok.length?'・':''}${pl.it?'Apple Music':'維基數據'}會在開始時查詢`:'')+(skip.length?`<br><span style="font-size:12px">（${esc(skip.join('、'))} 不支援目前的條件，本次不參與）</span>`:'');
+},450)}
+$('modes').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;S.mode=b.dataset.m;save();renderHome()};
+$('presets').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;S.n[S.mode]=+b.dataset.v;save();renderHome()};
+$('ranges').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;S.range=+b.dataset.r;save();renderHome()};
+$('n').oninput=()=>{const v=Math.floor(+$('n').value);if(v>=+$('n').min){S.n[S.mode]=v;save();for(const b of $('presets').children)b.setAttribute('aria-pressed',+b.dataset.v===v);noteUpdate();countLater()}};
+
+/* ---------- data：多站綜合排名 ---------- */
+const SRC={it:'Apple Music',tw:'維基數據',bgm:'Bangumi',al:'AniList',kt:'Kitsu',ol:'Open Library',wdAlbum:'維基數據',wdSong:'維基數據',wdStar:'維基數據',wdSport:'維基數據'};
+const SRC_SHORT={bgm:'BGM',al:'AniList',kt:'Kitsu',ol:'OpenLib'};
+/* 每個類別用哪些網站，以及排名方式：score＝平均評分；pct＝各站名次百分位平均（給沒有評分、只有知名度的來源） */
+const CFG={
+  anime:{src:['bgm','al','kt'],rank:'score'},game:{src:['bgm'],rank:'score'},
+  music:{src:['bgm','wdAlbum'],rank:'pct'},real:{src:['bgm'],rank:'score'},
+  book:{src:['bgm','ol'],rank:'score'},
+  song:{src:['wdSong'],rank:'pct',year:'發行年份'},twsinger:{src:['tw'],rank:'pct'},star:{src:['wdStar'],rank:'pct',year:'出生年份'},sport:{src:['wdSport'],rank:'pct',year:'出生年份'}
+};
+const cfg=()=>CFG[S.cat]||CFG.anime;
+const isWd=s=>s.startsWith('wd')||s==='tw';
+/* Bangumi 標籤 → 其他網站的對應條件；沒有對應的網站在套用該標籤時不參與 */
+const MAP={
+  '恋爱':{al:{g:'Romance'},kt:{c:'romance'},ol:'romance'},'奇幻':{al:{g:'Fantasy'},kt:{c:'fantasy'},ol:'fantasy'},
+  '科幻':{al:{g:'Sci-Fi'},kt:{c:'science-fiction'},ol:'science_fiction'},'热血':{al:{g:'Action'},kt:{c:'action'}},
+  '搞笑':{al:{g:'Comedy'},kt:{c:'comedy'}},'校园':{al:{t:'School'},kt:{c:'school'}},
+  '日常':{al:{g:'Slice of Life'},kt:{c:'slice-of-life'}},'治愈':{al:{t:'Iyashikei'}},
+  '悬疑':{al:{g:'Mystery'},kt:{c:'mystery'}},'运动':{al:{g:'Sports'},kt:{c:'sports'}},
+  '百合':{al:{t:'Yuri'},kt:{c:'shoujo-ai'}},'机战':{al:{g:'Mecha'},kt:{c:'mecha'}},
+  '剧场版':{al:{fm:'MOVIE'},kt:{sub:'movie'}},'原创':{al:{src:'ORIGINAL'}},
+  '漫画改':{al:{src:'MANGA'}},'轻小说改':{al:{src:'LIGHT_NOVEL'}},
+  '推理':{ol:'mystery'},'小说':{ol:'fiction'},'漫画':{ol:'manga'},'短篇':{ol:'short_stories'}
+};
+/* 動漫形式、遊戲平台；多選規則與其他標籤相同（同時符合）。PlayStation＝PS5／PS4／PS3，手機＝iOS／Android */
+const ORG=/^(fmt|plat):/;
+const BGM_FMT={TV:'TV',MOVIE:'剧场版',OVA:'OVA'};
+const AL_FMT={TV:'TV',MOVIE:'MOVIE',OVA:'OVA'};
+const KT_FMT={TV:'TV',MOVIE:'movie',OVA:'OVA'};
+const BGM_PLAT={PC:[{tag:['PC']}],PS:[{tag:['PS5']},{tag:['PS4']},{tag:['PS3']}],NS:[{tag:['NS']}],MOB:[{meta_tags:['iOS']},{meta_tags:['Android']}]};
+const sleep=ms=>new Promise(z=>setTimeout(z,ms));
+async function getJSON(url,opt){
+  let err;
+  for(let i=0;i<4;i++){
+    try{const r=await fetch(url,opt);
+      if(r.status===429){await sleep((+r.headers.get('Retry-After')||4)*1000);continue}
+      if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+    catch(e){err=e;await sleep(700*(i+1))}
+  }
+  throw err||new Error('rate limit');
+}
+async function runPool(tasks,n){const out=[];let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<tasks.length){const k=i++;out[k]=await tasks[k]()}}));return out}
+function plan(){
+  const p={},all=S.f.tags,tags=all.filter(t=>!ORG.test(t));
+  const fmt=all.filter(t=>t.startsWith('fmt:')).map(t=>t.slice(4)),plat=all.filter(t=>t.startsWith('plat:')).map(t=>t.slice(5));
+  const artist=all.find(t=>t.startsWith('artist:'));
+  for(const s of cfg().src){
+    if(s==='wdSong'&&artist){p.it={artist:artist.slice(7)};continue}
+    if(isWd(s)){if(S.f.score||tags.some(t=>!t.includes(':')))continue;p[s]={};continue}
+    if(tags.some(t=>t.includes(':')))continue;
+    if(s==='bgm'){
+      let alts=[{meta_tags:fmt.map(f=>BGM_FMT[f])}];
+      /* 每個平台本身可能對應多個版本（PS5／PS4／PS3），各平台之間同時符合：組合展開 */
+      for(const x of plat){const opts=BGM_PLAT[x]||[];alts=alts.flatMap(a=>opts.map(o=>({tag:[...(a.tag||[]),...(o.tag||[])],meta_tags:[...(a.meta_tags||[]),...(o.meta_tags||[])]})))}
+      alts=alts.map(a=>({tag:a.tag&&a.tag.length?a.tag:undefined,meta_tags:a.meta_tags&&a.meta_tags.length?a.meta_tags:undefined}));
+      p.bgm={alts,tags};continue}
+    if(s==='ol'){const sub=[];let ok=true;for(const t of tags){const m=MAP[t]&&MAP[t].ol;if(!m){ok=false;break}sub.push(m)}if(ok)p.ol={sub};continue}
+    if(fmt.length>1)continue;/* 一部作品只有一種形式，AniList／Kitsu 無法同時符合兩種 */
+    const q={g:[],t:[],c:[],fmt};let ok=true;
+    for(const t of tags){const m=MAP[t]&&MAP[t][s];if(!m){ok=false;break}
+      if(m.g)q.g.push(m.g);if(m.t)q.t.push(m.t);if(m.c)q.c.push(m.c);if(m.fm)q.fm=m.fm;if(m.src)q.src=m.src;if(m.sub)q.sub=m.sub}
+    if(ok)p[s]=q;
+  }
+  return p;
+}
+const keyOf=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'');
+/* Bangumi */
+const BGM='https://api.bgm.tv/v0/search/subjects';
+function bgmBody(q,alt){
+  const f=S.f,fl={type:[cat().t],nsfw:false,rank:['>0']};
+  const tg=[...((q&&q.tags)||f.tags.filter(t=>!t.includes(':'))),...((alt&&alt.tag)||[])];if(tg.length)fl.tag=tg;
+  if(alt&&alt.meta_tags)fl.meta_tags=alt.meta_tags;
+  const ad=[];if(f.y1)ad.push('>='+f.y1+'-01-01');if(f.y2)ad.push('<'+(+f.y2+1)+'-01-01');if(ad.length)fl.air_date=ad;
+  if(f.score)fl.rating=['>='+f.score];
+  return JSON.stringify({keyword:'',sort:'rank',filter:fl});
+}
+const bgmPage=(off,lim,q,alt)=>getJSON(`${BGM}?limit=${lim}&offset=${off}`,{method:'POST',headers:{'Content-Type':'application/json'},body:bgmBody(q,alt)});
+function bgmItem(x){
+  const img=x.images&&(x.images.common||x.images.large);if(!img||/no_img/.test(img)||!x.rating||!x.rating.score)return null;
+  const c=x.name_cn&&x.name_cn.trim();
+  return{k:keyOf(x.name),raw:x.name,zh:c?tw(c):'',name:c?tw(c):x.name,orig:'',img:img.replace(/^http:/,'https:'),sc:{bgm:x.rating.score}};
+}
+async function fetchBgm(q,R,prog){
+  const PS=20;/* Bangumi 搜尋每頁最多 20 筆；「符合任一」時每個選項各查一次再合併 */
+  const alts=(q&&q.alts)||[{}],firsts=await Promise.all(alts.map(a=>bgmPage(0,PS,q,a)));
+  const tot=firsts.reduce((n,f)=>n+Math.min(f.total||0,R),0);let got=firsts.reduce((n,f)=>n+Math.min(PS,f.total||0),0);prog('bgm',Math.min(got,tot),tot);
+  const tasks=[];alts.forEach((a,i)=>{const T=Math.min(firsts[i].total||0,R);for(let o=PS;o<T;o+=PS)tasks.push(async()=>{const d=await bgmPage(o,PS,q,a);got+=PS;prog('bgm',Math.min(got,tot),tot);return d})});
+  const rest=await runPool(tasks,4),seen=new Set(),rows=[];
+  for(const x of [...firsts,...rest].flatMap(d=>d.data||[]))if(!seen.has(x.id)){seen.add(x.id);rows.push(x)}
+  rows.sort((a,b)=>(a.rating&&a.rating.rank||1e9)-(b.rating&&b.rating.rank||1e9));
+  return rows.slice(0,R).map(bgmItem).filter(Boolean);
+}
+/* AniList */
+const ALQ=`query($p:Int,$pp:Int,$g:[String],$tg:[String],$fm:MediaFormat,$src:MediaSource,$y1:FuzzyDateInt,$y2:FuzzyDateInt,$sc:Int){Page(page:$p,perPage:$pp){pageInfo{total hasNextPage} media(type:ANIME,isAdult:false,sort:SCORE_DESC,genre_in:$g,tag_in:$tg,format:$fm,source:$src,startDate_greater:$y1,startDate_lesser:$y2,averageScore_greater:$sc){title{native romaji} averageScore coverImage{large}}}}`;
+function alPage(q,p,pp){
+  const f=S.f,v={p,pp};
+  if(q.g.length)v.g=q.g;if(q.t.length)v.tg=q.t;if(q.fm)v.fm=q.fm;if(q.fmt&&q.fmt.length)v.fm=AL_FMT[q.fmt[0]];if(q.src)v.src=q.src;
+  if(f.y1)v.y1=(+f.y1)*10000;if(f.y2)v.y2=(+f.y2+1)*10000;if(f.score)v.sc=f.score*10-1;
+  return getJSON('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:ALQ,variables:v})}).then(j=>j.data.Page);
+}
+async function fetchAl(q,R,prog){
+  const T=Math.min(R,1000),out=[];
+  for(let p=1;out.length<T;p++){
+    const pg=await alPage(q,p,50);
+    for(const m of pg.media){if(!m.averageScore||!m.coverImage)continue;const n=m.title.native||m.title.romaji;out.push({k:keyOf(n),raw:n,zh:'',name:n,orig:'',img:m.coverImage.large,sc:{al:m.averageScore/10}})}
+    prog('al',Math.min(p*50,T),T);if(!pg.pageInfo.hasNextPage)break;
+  }
+  return out;
+}
+/* Kitsu */
+function ktURL(q,off,lim){
+  const f=S.f;let u=`https://kitsu.io/api/edge/anime?sort=-averageRating&page[limit]=${lim}&page[offset]=${off}&filter[averageRating]=${f.score?f.score*10:1}..`;
+  if(q.c.length)u+='&filter[categories]='+encodeURIComponent(q.c.join(','));if(q.fmt&&q.fmt.length)u+='&filter[subtype]='+KT_FMT[q.fmt[0]];else if(q.sub)u+='&filter[subtype]='+q.sub;
+  if(f.y1||f.y2)u+=`&filter[year]=${f.y1||''}..${f.y2||''}`;
+  return u;
+}
+async function fetchKt(q,R,prog){
+  const T=Math.min(R,300);const offs=[];for(let o=0;o<T;o+=20)offs.push(o);let got=0;
+  const res=await runPool(offs.map(o=>async()=>{const j=await getJSON(ktURL(q,o,20));got+=20;prog('kt',Math.min(got,T),T);return j.data||[]}),3);
+  return res.flat().map(d=>{const a=d.attributes,n=a.titles.ja_jp||a.canonicalTitle,img=a.posterImage&&(a.posterImage.medium||a.posterImage.large);
+    if(!a.averageRating||!img)return null;return{k:keyOf(n),raw:n,zh:'',name:n,orig:'',img,sc:{kt:+a.averageRating/10}}}).filter(Boolean);
+}
+/* Open Library（5 分制，換算成 10 分） */
+function olURL(q,page,lim){
+  const f=S.f,c=['ratings_count:[15 TO *]'];
+  for(const s of q.sub)c.push('subject:'+s);
+  if(f.y1||f.y2)c.push(`first_publish_year:[${f.y1||'*'} TO ${f.y2||'*'}]`);
+  return `https://openlibrary.org/search.json?q=${encodeURIComponent(c.join(' '))}&sort=rating&limit=${lim}&page=${page}&fields=key,title,ratings_average,cover_i,author_name`;
+}
+async function fetchOl(q,R,prog){
+  const T=Math.min(R,500),out=[];
+  for(let p=1;out.length<T;p++){
+    const j=await getJSON(olURL(q,p,100));
+    for(const d of j.docs||[]){if(!d.cover_i||!d.ratings_average||(S.f.score&&d.ratings_average*2<S.f.score))continue;out.push({k:keyOf(d.title),raw:d.title,zh:'',name:d.title,orig:(d.author_name||[])[0]||'',img:`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`,sc:{ol:d.ratings_average*2}})}
+    prog('ol',Math.min(p*100,T),Math.min(T,j.numFound||T));if(!j.docs||j.docs.length<100)break;
+  }
+  return out;
+}
+/* 維基數據：知名度＝有多少種語言的維基百科條目 */
+const WD_TTL=7*864e5;
+function wdQuery(kind,R){
+  const f=S.f,tg=p=>f.tags.filter(t=>t.startsWith(p)).map(t=>t.slice(p.length));
+  const occ=tg('occ:'),ctry=tg('ctry:'),sport=tg('sport:'),genre=tg('genre:');
+  let w='',minSl=ctry.length?8:20,yp='P569',extra='';
+  if(kind==='wdStar'){
+    w='?x wdt:P31 wd:Q5; wdt:P18 ?img. '+(occ.length?occ.map(o=>`?x wdt:P106 wd:${o}.`).join(' '):'VALUES ?o {wd:Q33999 wd:Q177220} ?x wdt:P106 ?o.');minSl=ctry.length?10:30;
+  }else if(kind==='wdSport'){
+    return JSON.stringify(sportQuery(R));
+  }else if(kind==='wdSong'){
+    w='?x wdt:P31 wd:Q134556; wdt:P361 ?al. ?al wdt:P436 ?rg. '+genre.map(o=>`?x wdt:P136 wd:${o}.`).join(' ');yp='P577';minSl=genre.length?5:10;extra='OPTIONAL{?x wdt:P175 ?pf}';
+  }else{
+    w='?x wdt:P31 wd:Q482994; wdt:P436 ?rg. ';yp='P577';minSl=20;extra='OPTIONAL{?x wdt:P175 ?pf}';
+  }
+  w+=ctry.map(o=>`?x wdt:P27 wd:${o}.`).join(' ');
+  let yf='';if(f.y1||f.y2){w+=` ?x wdt:${yp} ?d.`;yf=[f.y1&&`YEAR(?d)>=${f.y1}`,f.y2&&`YEAR(?d)<=${f.y2}`].filter(Boolean).join(' && ');yf=` && ${yf}`}
+  return `SELECT ?x ?xLabel ?img ?rg ?sl ?pfLabel ?en WHERE { ${w} ?x wikibase:sitelinks ?sl. FILTER(?sl>=${minSl}${yf}) ${extra} OPTIONAL{?x rdfs:label ?en FILTER(lang(?en)="en")} SERVICE wikibase:label { bd:serviceParam wikibase:language "zh-tw,zh-hant,zh-hk,zh-mo,zh,zh-hans,zh-cn,zh-sg,zh-my,en". } } ORDER BY DESC(?sl) LIMIT ${Math.min(R*2,2500)}`;
+}
+/* 體育：先在子查詢挑出名單，再補照片、出生、退役、逝世資料；年份與現役／退役在遊戲裡篩 */
+function sportQuery(R){
+  const f=S.f,tg=p=>f.tags.filter(t=>t.startsWith(p)).map(t=>t.slice(p.length));
+  const occ=tg('occ:'),ctry=tg('ctry:'),lg=tg('lg:'),team=tg('team:').map(t=>t.split('|')[0]),sex=tg('sex:'),med=tg('med:');
+  const narrow=lg.length||team.length||med.length;
+  let w=occ.length?occ.map(o=>`?x wdt:P106 wd:${o}.`).join(' '):narrow?'':'VALUES ?o {wd:Q937857 wd:Q3665646 wd:Q10871364 wd:Q10833314 wd:Q11513337 wd:Q10843402 wd:Q13141064 wd:Q13382519 wd:Q11338576 wd:Q378622} ?x wdt:P106 ?o.';
+  const LG_OCC={Q155223:'Q3665646',Q1163715:'Q10871364',Q9448:'Q937857',Q717976:'Q10871364'};
+  if(!occ.length)w+=[...new Set(lg.map(l=>LG_OCC[l]).filter(Boolean))].map(o=>`?x wdt:P106 wd:${o}.`).join(' ');
+  w+=lg.map((l,i)=>` ?x wdt:P54 ?t${i}. ?t${i} wdt:P118 wd:${l}.`).join('');
+  w+=team.map(t=>`?x wdt:P54 wd:${t}.`).join(' ');
+  if(med.length)w+=`?x p:P1344 ?ms. ?ms pq:P1352 ?rk; ps:P1344 ?ev. ?ev wdt:P31 wd:Q18536594. FILTER(?rk<=${Math.min(...med.map(Number))})`;
+  w+=ctry.map(o=>` ?x wdt:P27 wd:${o}.`).join('')+sex.map(o=>` ?x wdt:P21 wd:${o}.`).join('');
+  const minSl=narrow?(team.length||lg.length?1:5):ctry.length?8:occ.length?15:40;
+  return{ids:`SELECT DISTINCT ?x ?sl WHERE { ${w} ?x wikibase:sitelinks ?sl. FILTER(?sl>=${minSl}) }`,needImg:!narrow,take:Math.min(Math.max(R*2,600),1500)};
+}
+/* 第二段：補上名稱、照片、出生、退役、逝世（每批 300 人） */
+const sportDetail=(ids,needImg)=>`SELECT ?x ?xLabel ?img ?sl ?en ?b ?e ?dd WHERE { VALUES ?x {${ids.map(i=>'wd:'+i).join(' ')}} ?x wdt:P31 wd:Q5; wikibase:sitelinks ?sl. ${needImg?'?x wdt:P18 ?img.':'OPTIONAL{?x wdt:P18 ?img}'} OPTIONAL{?x wdt:P569 ?b} OPTIONAL{?x wdt:P2032 ?e} OPTIONAL{?x wdt:P570 ?dd} OPTIONAL{?x rdfs:label ?en FILTER(lang(?en)="en")} SERVICE wikibase:label { bd:serviceParam wikibase:language "zh-tw,zh-hant,zh-hk,zh-mo,zh,zh-hans,zh-cn,zh-sg,zh-my,en". } }`;
+async function sparqlPost(q){
+  const opt={method:'POST',headers:{Accept:'application/sparql-results+json','Content-Type':'application/x-www-form-urlencoded'},body:'query='+encodeURIComponent(q)};
+  let r;try{r=await fetch('https://query.wikidata.org/sparql',opt)}catch(e){await sleep(1500);r=await fetch('https://query.wikidata.org/sparql',opt)}
+  if(!r.ok)throw new Error('Wikidata HTTP '+r.status);return(await r.json()).results.bindings;
+}
+async function fetchWd(kind,R,prog){
+  const q=wdQuery(kind,R),ck='wd:'+q;let rows;
+  try{const c=JSON.parse(localStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<WD_TTL)rows=c.r}catch(e){}
+  if(!rows){
+    let n=0;const tick=setInterval(()=>prog(kind,`查詢中 ${++n} 秒（第一次較久）`),1000);prog(kind,'查詢中');
+    try{let bind;
+      if(kind==='wdSport'){
+        const sq=JSON.parse(q);const ids=(await sparqlPost(sq.ids)).sort((a,c)=>c.sl.value-a.sl.value).map(b=>b.x.value.split('/').pop());
+        const top=[...new Set(ids)].slice(0,sq.take),chunks=[];for(let i=0;i<top.length;i+=300)chunks.push(top.slice(i,i+300));
+        clearInterval(tick);let d=0;prog(kind,`補資料 0/${top.length}`);
+        bind=(await runPool(chunks.map(c=>async()=>{const r=await sparqlPost(sportDetail(c,sq.needImg));d+=c.length;prog(kind,`補資料 ${Math.min(d,top.length)}/${top.length}`);return r}),2)).flat();
+      }else{
+        const url='https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),opt={headers:{Accept:'application/sparql-results+json'}};
+        let r;try{r=await fetch(url,opt)}catch(e){await sleep(1500);r=await fetch(url,opt)}
+        if(!r.ok)throw new Error('Wikidata HTTP '+r.status);bind=(await r.json()).results.bindings;
+      }
+      rows=bind.map(b=>[b.x.value.split('/').pop(),b.xLabel&&b.xLabel.value,b.img&&b.img.value,b.rg&&b.rg.value,+b.sl.value,b.pfLabel&&b.pfLabel.value,b.en&&b.en.value,b.b?+b.b.value.slice(0,4):0,b.e?1:0,b.dd?1:0]);
+      if(kind==='wdSport')rows.sort((a,c)=>c[4]-a[4]);
+    }finally{clearInterval(tick)}
+    try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),r:rows}))}catch(e){}
+  }
+  const seen=new Set(),out=[],act=(S.f.tags.find(t=>t.startsWith('act:'))||'').slice(4),f=S.f,cur=new Date().getFullYear();
+  for(const [id,lab,img,rg,sl,pf,en,by,ended,dead] of rows){
+    if(seen.has(id)||!lab||/^Q\d+$/.test(lab))continue;
+    if(kind==='wdSport'){
+      if((f.y1||f.y2)&&(!by||(f.y1&&by<+f.y1)||(f.y2&&by>+f.y2)))continue;
+      const off=ended||dead||(by&&by<cur-45);
+      if(act==='off'&&!off)continue;if(act==='on'&&(off||!by))continue;
+    }
+    seen.add(id);
+    const name=tw(lab),pic=img?img.replace(/^http:/,'https:')+'?width=400':rg?`https://coverartarchive.org/release-group/${rg}/front-250`:'';
+    if(!pic&&kind!=='wdSport')continue;
+    const orig=pf?tw(pf):'',cjk=hasCJK(lab);
+    out.push({k:keyOf(en||lab),raw:en||lab,zh:cjk?name:'',name,orig,img:pic,sc:{[kind]:sl}});
+    if(out.length>=R)break;
+  }
+  prog(kind,out.length,out.length);
+  return out;
+}
+/* 金曲獎歌手類得主（1990–2026，第1–37屆），整理自中文維基百科各獎項頁面。格式：年份名稱|維基頁面 */
+const GMA_RAW={
+mm:"1990殷正洋,1990洪榮宏,1991趙傳,1992周華健,1993殷正洋,1994殷正洋,1996張信哲,1997齊秦,1998張學友,1999王力宏,2000陳建年|陳建年 (歌手),2001阿弟仔,2002庾澄慶,2003陳奕迅,2004伍思凱,2005黃立行,2006王力宏,2007李玖哲,2008曹格,2009周杰倫,2010陶喆,2011周杰倫,2012亂彈阿翔|陳泰翔,2013蕭敬騰,2014林俊傑,2015陳奕迅,2016林俊傑,2017方大同,2018陳奕迅,2019Leo王,2020吳青峰,2021杜振熙,2022崔健,2023HUSH|Hush (歌手),2024MC HotDog 熱狗|MC HotDog,2025呂士軒,2026張震嶽",
+mf:"1990江蕙,1990蔡琴,1991陳淑樺,1992高勝美,1993葉蒨文,1994張清芳,1996陳淑樺,1997張清芳,1998齊豫,1999順子,2000楊乃文,2001那英,2002張惠妹,2003莫文蔚,2004王菲,2005孫燕姿,2006蔡健雅,2007蔡依林,2008蔡健雅,2009陳珊妮,2010張惠妹,2011莫文蔚,2012蔡健雅,2013林憶蓮,2014戴佩妮,2015張惠妹,2016彭佳慧,2017艾怡良,2018徐佳瑩,2019林憶蓮,2020魏如萱,2021田馥甄,2022蔡健雅,2023A-Lin,2024孫盛希,2025魏如萱,2026蔡依林",
+tm:"1990洪榮宏,1991李茂山,1992楊宗憲,1993洪榮宏,1994吳宗憲,1996洪榮宏,1997蔡振南,1998蔡振南,1999沈文程,2000朱約信,2001羅時豐,2002王宏恩,2004張羽偉,2005王識賢,2006伍佰,2007施文彬,2008蕭煌奇,2009翁立友,2010蕭煌奇,2011黃文星,2012荒山亮,2013謝銘祐,2014陳建瑋,2015蕭煌奇,2016陳建瑋,2017謝銘祐,2018蕭煌奇,2019流氓阿德,2020蘇明淵,2021許富凱,2022王俊傑|王俊傑 (鋼琴家),2023阿吉仔,2024蘇明淵,2025陳以恆,2026蕭煌奇",
+tf:"1990江蕙,1990蔡琴,1991許景淳,1992陳小雲,1993陳小雲,1994張秀卿,1996曾心梅,1997許景淳,1998蘇芮,1999黃乙玲,2000江蕙,2001江蕙,2002江蕙,2003江蕙,2004秀蘭瑪雅,2005孫淑媚,2006黃乙玲,2007謝金燕,2008詹雅雯,2009黃乙玲,2010曾心梅,2011黃妃,2012謝金燕,2013李婭莎,2014黃乙玲,2015李愛綺,2016黃妃,2017曹雅雯,2018張艾莉,2019江惠儀,2020朱海君,2021曹雅雯,2022江惠儀,2023鄭宜農,2024黃妃,2025李竺芯,2026PiA吳蓓雅|吳蓓雅",
+hk:"2003劉劭希,2004謝宇威,2005湯運煥,2006劉劭希,2007林生祥,2008黃連煜,2009劉劭希,2010官靈芝,2011欒克勇,2012羅思容,2013湯宇歆,2014曾雅君,2015黃連煜,2016羅文裕|羅文裕 (歌手),2017二本貓,2018秋林|秋林 (歌手),2019吉那罐子,2020米莎,2021羅文裕|羅文裕 (歌手),2022黃連煜,2023彭佳慧,2024柔米Zoomie,2025黃子軒,2026陳以諾",
+ab:"2004撒卡勒,2006路達瑪幹,2007伊吉,2008依拜維吉,2009雲力思,2010查勞‧加麓,2011林廣財,2012以莉‧高露|以莉·高露,2013桑布伊,2014阿努|阿努·卡力亭·沙力朋安,2015查勞‧加麓,2016巴賴,2017桑布伊,2018桑梅絹,2019雅維·茉芮,2020盧靜子,2021桑布伊,2022簡燕春,2023葛西瓦,2024舞思愛,2025姑慕·巴紹,2026Suming 舒米恩|舒米恩",
+nw:"1989伍思凱,1990黃小琥,1991霍正奇,1992蔡小虎,1993眭澔平,1994陳震|陳震 (歌手),1996劉依純,1997彭佳慧,1998陶喆,1999林曉培,2000紀曉君,2001孫燕姿,2002孔令奇,2003許慧欣,2004林俊傑,2005F.I.R.,2005徐筱寧,2005拉卡‧巫茂|拉卡·巫茂,2006林宇中,2007黃建為,2008蕭賀碩,2009盧廣仲,2010徐佳瑩,2011韋禮安,2012以莉‧高露|以莉·高露,2013葛仲珊,2014李榮浩,2015BOXING樂團,2016謝震廷,2017草東沒有派對,2018茄子蛋,2019ØZI,2020持修,2021?te,2022珂拉琪|珂拉琪 (音樂組合),2023洪佩瑜,2024Makav 真愛|真愛 (女歌手),2025someshiit 山姆|Someshiit 山姆,2026陳嫺靜",
+bd:"1990知己二重唱,1990東方快車合唱團,1991百合二重唱,1992南方二重唱,1993凡人二重唱,1994凡人二重唱,1996南方二重唱,1997高向鵬、方怡萍|高向鵬,1998亂彈|亂彈 (樂團),1999南方二重唱,2000亂彈|亂彈 (樂團),2001五月天,2002交工樂隊,2003閃靈樂團,2004五月天,2005生祥與瓦窯坑3,2006董事長樂團,2007蘇打綠,2008蘇打綠,2009五月天,2010 1976|1976 (樂團),2011MATZKA|MATZKA (樂團),2012五月天,2013猴子飛行員,2014麋先生,2015佛跳牆|佛跳牆 (樂團),2016蘇打綠,2017草東沒有派對,2018董事長樂團,2019閃靈樂團,2020滅火器|滅火器樂團,2021落日飛車,2022血肉果汁機,2023宇宙人|宇宙人 (台灣樂團),2024草東沒有派對,2025TRASH|TRASH樂團,2026落日飛車",
+gp:"1990知己二重唱,1990東方快車合唱團,1991百合二重唱,1992南方二重唱,1993凡人二重唱,1994凡人二重唱,1996南方二重唱,1997高向鵬、方怡萍|高向鵬,1998亂彈|亂彈 (樂團),1999南方二重唱,2000亂彈|亂彈 (樂團),2001北原山貓,2002B.A.D,2003S.H.E,2004阿爆&Brandy,2005動力火車,2006拜金小姐,2007昊恩家家,2008大嘴巴,2009南王姐妹花,2010大囍門,2011大嘴巴,2012新寶島康樂隊,2013歐開合唱團,2014光引擎,2015慢慢說|慢慢說樂團,2016張三李四,2017先生小姐|Mr. Miss,2018頑童MJ116,2019椅子樂團,2020Chick en Chicks,2021尋人啟事|尋人啟事The Wanted,2022新寶島康樂隊,2023Crispy脆樂團,2024歐開合唱團,2025動力火車,2026GENBLUE 幻藍小熊|幻藍小熊"
+};
+const GMA_NAME={mm:'華語歌王',mf:'華語歌后',tm:'台語歌王',tf:'台語歌后',hk:'客語歌手獎',ab:'原住民語歌手獎',nw:'最佳新人',bd:'最佳樂團',gp:'最佳演唱組合'};
+
+/* 台灣歌手：維基數據名單（知名度）＋金曲獎得主名單 */
+const TW_TTL=7*864e5;
+function gmaList(){
+  const m=new Map();
+  for(const [k,v] of Object.entries(GMA_RAW))for(const e of v.split(',')){
+    const y=+e.slice(0,4);const [n,pg]=e.slice(4).trim().split('|');const page=(pg||n).trim(),key=keyOf(page);
+    let o=m.get(key);if(!o){o={name:n.trim(),page,aw:[]};m.set(key,o)}o.aw.push([k,y]);
+  }
+  return m;
+}
+async function sparql(q){const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'}});if(!r.ok)throw new Error('Wikidata HTTP '+r.status);return(await r.json()).results.bindings}
+async function twBase(prog){
+  const ck='tw:v1';try{const c=JSON.parse(localStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<TW_TTL)return c.r}catch(e){}
+  prog('tw','名單查詢中');
+  const [a,b]=await Promise.all([
+    sparql('SELECT ?x ?sl ?img ?sex ?d WHERE { { SELECT DISTINCT ?x ?sl WHERE { VALUES ?o {wd:Q177220 wd:Q488205 wd:Q2252262} ?x wdt:P106 ?o; wdt:P27 wd:Q865; wikibase:sitelinks ?sl. } } OPTIONAL{?x wdt:P18 ?img} OPTIONAL{?x wdt:P21 ?sex} OPTIONAL{?x wdt:P569 ?d} }'),
+    sparql('SELECT ?x ?sl ?img ?d WHERE { { SELECT DISTINCT ?x ?sl WHERE { VALUES ?t {wd:Q215380 wd:Q2088357 wd:Q9212979 wd:Q641066 wd:Q216337} ?x wdt:P31 ?t; wdt:P495 wd:Q865; wikibase:sitelinks ?sl. } } OPTIONAL{?x wdt:P18 ?img} OPTIONAL{?x wdt:P571 ?d} }')]);
+  const by=new Map();
+  const add=(rows,band)=>{for(const r of rows){const id=r.x.value.split('/').pop();let o=by.get(id);if(!o){o={id,sl:+r.sl.value,band};by.set(id,o)}
+    if(!o.img&&r.img)o.img=r.img.value.replace(/^http:/,'https:');
+    if(!o.sex&&r.sex){const s=r.sex.value.split('/').pop();o.sex=s==='Q6581072'?'f':s==='Q6581097'?'m':''}
+    if(!o.y&&r.d)o.y=+r.d.value.replace(/^\+/,'').slice(0,4)||0}};
+  add(a,0);add(b,1);
+  const ids=[...by.keys()];let done=0;
+  await runPool(Array.from({length:Math.ceil(ids.length/50)},(_,i)=>async()=>{
+    const ch=ids.slice(i*50,i*50+50);
+    const j=await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ch.join('|')}&props=labels|sitelinks&languages=zh-tw|zh-hant|zh|en&sitefilter=zhwiki&format=json&origin=*`);
+    for(const [id,e] of Object.entries(j.entities||{})){const o=by.get(id);if(!o)continue;const L=e.labels||{},l=L['zh-tw']||L['zh-hant']||L.zh||L.en;o.name=l?l.value:'';o.cv=l&&l.language==='zh'?1:0;o.page=(e.sitelinks&&e.sitelinks.zhwiki&&e.sitelinks.zhwiki.title)||''}
+    done+=ch.length;prog('tw',`名單 ${done}/${ids.length}`);
+  }),4);
+  const r=[...by.values()].filter(o=>o.name).map(o=>[o.name,o.page,o.sl,o.img||'',o.sex||'',o.y||0,o.band,o.cv]);
+  try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),r}))}catch(e){}
+  return r;
+}
+const awardLine=aw=>{if(!aw.length)return'';const c={};for(const [k] of aw)c[k]=(c[k]||0)+1;return'金曲 '+Object.entries(c).map(([k,n])=>GMA_NAME[k]+(n>1?'×'+n:'')).join('、')};
+async function fetchTw(q,R,prog){
+  const f=S.f,gt=f.tags.filter(t=>t.startsWith('gma:')).map(t=>t.slice(4)),sex=(f.tags.find(t=>t.startsWith('sex:'))||'').slice(4),band=f.tags.includes('kind:band');
+  let base=[];try{base=await twBase(prog)}catch(e){if(!gt.length)throw e}
+  const items=new Map();
+  for(const [name,page,sl,img,sx,y,bd,cv] of base){const k=keyOf(page||name);if(!items.has(k))items.set(k,{k,name:cv?tw(name):name,page:page||name,sl,img,sex:sx,y,band:bd,aw:[]})}
+  for(const [k,g] of gmaList()){let o=items.get(k);if(!o){o={k,name:g.name,page:g.page,sl:0,img:'',sex:'',y:0,band:0,aw:[]};items.set(k,o)}o.aw=g.aw;if(g.aw.some(a=>a[0]==='bd'||a[0]==='gp'))o.band=1}
+  const y1=+f.y1||0,y2=+f.y2||9999,useY=f.y1||f.y2;
+  const list=[...items.values()].filter(o=>{
+    for(const g of gt)if(g==='any'?!o.aw.length:!o.aw.some(a=>a[0]===g))return false;
+    if(sex&&o.sex!==sex)return false;
+    if(band&&!o.band)return false;
+    if(useY){if(gt.length){if(!o.aw.some(([k,y])=>(gt.includes('any')||gt.includes(k))&&y>=y1&&y<=y2))return false}else if(!o.y||o.y<y1||o.y>y2)return false}
+    return true;
+  });
+  list.sort(gt.length?(a,b)=>b.aw.length-a.aw.length||b.sl-a.sl:(a,b)=>(b.sl+b.aw.length*8)-(a.sl+a.aw.length*8));
+  prog('tw',list.length,list.length);
+  return list.slice(0,R).map(o=>({k:o.k,raw:o.name,zh:hasCJK(o.name)?o.name:'',name:o.name,orig:awardLine(o.aw),img:o.img?(/FilePath/.test(o.img)?o.img+'?width=400':o.img):'',page:o.page,sc:{tw:o.sl}}));
+}
+const hasCJK=s=>/[\u3400-\u9fff]/.test(s||'');
+const isKana=s=>/[\u3040-\u30ff]/.test(s||'');
+/* 原名不是中文、又還沒有中文名的，抽中後再查：Bangumi（日文作品）或維基數據（英文書名等） */
+async function zhFromBgm(raw,t){
+  const j=await getJSON(BGM+'?limit=5&offset=0',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keyword:raw,filter:{type:[t],nsfw:false}})});
+  const d=j.data||[],k=keyOf(raw),near=(a,b)=>a&&b&&(a.includes(b)||b.includes(a))&&Math.min(a.length,b.length)/Math.max(a.length,b.length)>=.7,hit=d.find(x=>keyOf(x.name)===k)||d.find(x=>near(keyOf(x.name),k));
+  return hit&&hit.name_cn?tw(hit.name_cn):'';
+}
+async function zhFromWd(raw){
+  const s=await getJSON('https://www.wikidata.org/w/api.php?action=wbsearchentities&search='+encodeURIComponent(raw)+'&language=en&limit=3&format=json&origin=*');
+  const ids=(s.search||[]).filter(x=>keyOf(x.label)===keyOf(raw)).map(x=>x.id).slice(0,3);if(!ids.length)return'';
+  const e=await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.join('|')}&props=labels&languages=zh-tw|zh-hant|zh-hk|zh|zh-hans|zh-cn&format=json&origin=*`);
+  for(const id of ids){const L=(e.entities[id]||{}).labels||{},l=L['zh-tw']||L['zh-hant']||L['zh-hk']||L.zh||L['zh-hans']||L['zh-cn'];if(l)return tw(l.value)}
+  return'';
+}
+/* 最後手段：Google 翻譯（標示「譯」） */
+async function mt(texts,sl){
+  const out=[];
+  for(let i=0;i<texts.length;i+=40){const ch=texts.slice(i,i+40);let lines=[];
+    try{const j=await getJSON('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+sl+'&tl=zh-TW&dt=t&q='+encodeURIComponent(ch.join('\n')));
+      lines=(j[0]||[]).map(x=>x[0]||'').join('').split('\n').map(x=>x.trim())}catch(e){}
+    out.push(...ch.map((_,k)=>lines.length===ch.length?lines[k]:''));
+  }
+  return out;
+}
+async function fillMT(arr){
+  if(S.cat==='twsinger')return;
+  const need=arr.filter(x=>!x.zh&&!x.sc.it&&x.raw&&(!hasCJK(x.raw)||isKana(x.raw)));if(!need.length)return;
+  $('lsub').textContent='正在翻譯中文名稱…';
+  for(const [sl,grp] of [['ja',need.filter(x=>isKana(x.raw))],['auto',need.filter(x=>!isKana(x.raw))]]){
+    if(!grp.length)continue;const tr=await mt(grp.map(x=>x.raw),sl);
+    grp.forEach((x,i)=>{const z=tr[i];if(z&&hasCJK(z)&&!isKana(z)&&keyOf(z)!==keyOf(x.raw)){x.zh=z;x.zhMT=1;x.name=z}});
+  }
+}
+async function fillZh(arr){
+  const t=cat().t,need=arr.filter(x=>!x.zh&&!x.sc.bgm&&x.raw&&!Object.keys(x.sc).some(isWd)&&(t||!hasCJK(x.raw)));
+  let done=0;const tot=need.length;if(!tot)return;
+  await runPool(need.map(x=>async()=>{
+    try{let z='';
+      if(t&&(hasCJK(x.raw)||isKana(x.raw)||S.cat!=='book'))z=await zhFromBgm(x.raw,t);
+      if(!z&&!hasCJK(x.raw))z=await zhFromWd(x.raw);
+      if(z&&keyOf(z)!==keyOf(x.raw)){x.zh=z;x.name=z}
+    }catch(e){}
+    $('lsub').textContent=`正在查中文名稱 ${++done}/${tot}`;
+  }),4);
+}
+/* 沒有照片的，抽中後再向維基百科要（只會拿到可自由使用的圖片） */
+async function fillImages(arr){
+  const need=arr.filter(x=>!x.img&&x.page);
+  for(let i=0;i<need.length;i+=50){const ch=need.slice(i,i+50);
+    try{const j=await getJSON('https://zh.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=400&redirects=1&format=json&formatversion=2&origin=*&titles='+encodeURIComponent(ch.map(x=>x.page).join('|')));
+      const q=j.query||{},alias={};for(const n of q.normalized||[])alias[n.to]=n.from;for(const r of q.redirects||[])alias[r.to]=alias[r.from]||r.from;
+      const th={};for(const p of q.pages||[])if(p.thumbnail)th[alias[p.title]||p.title]=p.thumbnail.source;
+      for(const x of ch)if(th[x.page])x.img=th[x.page];
+    }catch(e){}
+  }
+}
+
+/* 指定歌手：Apple Music（iTunes 搜尋），順序大致依熱門程度 */
+async function fetchIt(q,R,prog){
+  prog('it','查詢中');
+  const j=await getJSON('https://itunes.apple.com/search?term='+encodeURIComponent(q.artist)+'&entity=song&attribute=artistTerm&limit=200&country=tw');
+  const a=keyOf(q.artist),f=S.f,seen=new Set(),out=[];
+  for(const x of j.results||[]){
+    if(!x.trackName||!x.artworkUrl100)continue;
+    if(!keyOf(x.artistName).includes(a)&&!a.includes(keyOf(x.artistName)))continue;
+    const y=+(x.releaseDate||'').slice(0,4);if((f.y1&&y<+f.y1)||(f.y2&&y>+f.y2))continue;
+    const k=String(x.trackId||x.trackName);if(seen.has(k))continue;seen.add(k);
+    const n=x.trackName;
+    out.push({k,raw:n,zh:hasCJK(n)?n:'',name:n,orig:[x.artistName,x.collectionName].filter(Boolean).join(' · '),img:x.artworkUrl100.replace('100x100bb','400x400bb'),sc:{it:out.length+1}});
+    if(out.length>=R)break;
+  }
+  prog('it',out.length,out.length);
+  return out;
+}
+const FETCH={it:fetchIt,tw:fetchTw,bgm:fetchBgm,al:fetchAl,kt:fetchKt,ol:fetchOl,wdAlbum:(q,R,p)=>fetchWd('wdAlbum',R,p),wdSong:(q,R,p)=>fetchWd('wdSong',R,p),wdStar:(q,R,p)=>fetchWd('wdStar',R,p),wdSport:(q,R,p)=>fetchWd('wdSport',R,p)};
+/* 合併：同名作品合成一筆 */
+const merged=new Map();
+async function candidates(R,prog){
+  const pl=plan(),ck=JSON.stringify([S.cat,S.f,R]),mode=cfg().rank;
+  if(merged.has(ck))return merged.get(ck);
+  const pr=build(pl,R,prog,mode);merged.set(ck,pr);pr.catch(()=>merged.delete(ck));return pr;
+}
+async function build(pl,R,prog,mode){
+  const names=Object.keys(pl);if(!names.length)throw new Error('nosrc');
+  const res=await Promise.all(names.map(s=>FETCH[s](pl[s],R,prog).then(r=>({s,r}),e=>({s,err:e}))));
+  const map=new Map(),failed=[];
+  for(const {s,r,err} of res){if(err){failed.push(SRC[s]);continue}
+    r.forEach((it,i)=>{it.pr={[s]:1-i/Math.max(r.length,1)};const o=map.get(it.k);if(!o){map.set(it.k,it);return}
+      Object.assign(o.sc,it.sc);Object.assign(o.pr,it.pr);if(!o.zh&&it.zh){o.zh=it.zh;o.name=it.zh}if(!o.orig&&it.orig&&it.orig!==o.name)o.orig=it.orig})}
+  if(failed.length===res.length)throw res[0].err;
+  const list=[...map.values()],avg=v=>v.reduce((a,b)=>a+b,0)/v.length;
+  for(const it of list){it.id=it.k;it.score=mode==='score'?Math.round(avg(Object.values(it.sc))*10)/10:avg(Object.values(it.pr))}
+  list.sort((a,b)=>b.score-a.score||Object.keys(b.sc).length-Object.keys(a.sc).length);
+  list.forEach((it,i)=>it.pos=i+1);
+  return{list,failed};
+}
+const srcLine=it=>Object.entries(it.sc).map(([s,v])=>s==='it'?`Apple Music 熱門第 ${v} 首`:isWd(s)?(v?`維基 ${v} 種語言`:'維基百科'):`${SRC_SHORT[s]} ${v.toFixed(1)}`).join(' · ');
+const chip=it=>cfg().rank==='score'?`★ ${it.score.toFixed(1)}`:`No.${it.pos}`;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let lastInfo=null;
+async function getPool(m){
+  const R=Math.max(S.range,m);const st={};
+  const prog=(s,a,b)=>{st[s]=b===undefined?a:`${a}/${b}`;$('lsub').textContent=Object.entries(st).map(([k,v])=>`${SRC[k]} ${v}`).join('　')};
+  const cd=await candidates(R,prog);lastInfo=cd;
+  const top=cd.list.slice(0,R);
+  if(top.length<m)throw new Error('short:'+top.length);
+  const pick=shuffle(top.slice()).slice(0,m).map(x=>({...x,sc:{...x.sc},w:0}));
+  if(pick.some(x=>!x.img&&x.page)){$('lsub').textContent='正在找照片…';await fillImages(pick)}
+  await fillZh(pick);
+  await fillMT(pick);
+  return pick;
+}
+const pre=it=>{if(it){const i=new Image();i.src=it.img}};
+
+/* ---------- game ---------- */
+let G=null,busy=false;
+async function start(){
+  const m=need(),c=cat();
+  if(!(m>=2)){toast('請輸入有效的數字');return}
+  show('loading');$('ltxt').textContent=`正在抽 ${m} ${c.u}${c.n}…`+(hasFilter()?`（${$('fsum').textContent}）`:'');$('lsub').textContent=cfg().src.some(isWd)?'維基數據查詢中，第一次約 30 秒，之後會記住':'';$('lback').style.display='none';
+  let pool;
+  try{pool=await getPool(m)}catch(e){
+    const short=String(e.message).startsWith('short:');if(e.message==='nosrc'){$('ltxt').textContent='目前的篩選條件沒有網站支援，請調整篩選';$('lsub').textContent='';$('lback').style.display='block';return}
+    $('ltxt').textContent=short?`符合條件的只有 ${e.message.slice(6)} ${c.u}`+(hasFilter()?'，請放寬篩選或把數字調小':'，請把數字調小'):'題庫載入失敗';
+    $('lsub').textContent=short?'':(location.protocol==='file:'||location.protocol==='http:'||location.protocol==='https:'?'':'提示：請把檔案下載後，用 Chrome、Edge 或 Safari 開啟。')+`（錯誤代碼：${e.name}: ${e.message}；網址：${location.protocol}）`;$('lback').style.display='block';return;
+  }
+  pool.forEach(p=>p.w=0);
+  if(lastInfo&&lastInfo.failed.length)toast(lastInfo.failed.join('、')+' 暫時連不上，本局用其他網站的資料');
+  pool.slice(0,4).forEach(pre);
+  G=S.mode==='arena'?arenaInit(pool):cupInit(pool);
+  show('play');paint(true);
+}
+/* 擂台制：留下勝者，敗者那一側換下一位 */
+function arenaInit(pool){return{type:'arena',pool,L:pool[0],R:pool[1],nx:2,done:0,total:pool.length-1,out:[]}}
+/* 淘汰賽：不足 2 的次方時，第一輪部分選手輪空晉級 */
+function cupInit(pool){
+  const N=pool.length;let P=1;while(P<N)P*=2;
+  const byes=P-N;
+  return{type:'cup',pool,P,size:P,cur:pool.slice(byes),nextR:pool.slice(0,byes),mi:0,done:0,total:N-1,out:[],byes,first:true,L:null,R:null};
+}
+function cupPair(g){
+  if(g.mi*2>=g.cur.length){g.cur=g.nextR;g.nextR=[];g.mi=0;g.size/=2;g.first=false}
+  g.L=g.cur[g.mi*2];g.R=g.cur[g.mi*2+1];
+  pre(g.cur[g.mi*2+2]);pre(g.cur[g.mi*2+3]);
+}
+const roundName=s=>s===2?'決賽':s===4?'四強賽':s===8?'八強賽':`${s} 強賽`;
+const rawOf=it=>it.raw||it.name;
+const zhLine=it=>it.zh&&keyOf(it.zh)!==keyOf(rawOf(it))?`（${it.zhMT?'譯：':''}${it.zh}）`:'';
+const full=it=>rawOf(it)+zhLine(it);
+function card(it,streak){
+  return `<span class="im${it.img?'':' noimg'}" data-n="${esc(it.name)}">${it.img?`<img src="${esc(it.img)}" alt="" draggable="false" onerror="this.parentNode.classList.add('noimg');this.remove()">`:''}<span class="sc">${esc(chip(it))}</span>${streak?`<span class="st">連勝 ${streak}</span>`:''}</span><span class="nm">${esc(rawOf(it))}</span>${zhLine(it)?`<span class="zh">${esc(zhLine(it))}</span>`:''}<span class="og">${esc(it.orig||' ')}</span><span class="sr">${esc(srcLine(it))}</span>`;
+}
+function paint(all){
+  const g=G;
+  if(g.type==='cup'&&all)cupPair(g);
+  if(g.type==='arena'){
+    $('stage').textContent=`第 ${g.done+1} / ${g.total} 輪`;
+    $('sub').textContent='擂台制 · '+cat().n;
+  }else{
+    const n=g.cur.length/2;
+    $('stage').textContent=g.first&&g.byes?`第一輪 · ${roundName(g.size)}`:roundName(g.size);
+    $('sub').textContent=`第 ${g.mi+1} / ${n} 場 · ${cat().n}`;
+  }
+  $('prog').style.width=(g.done/g.total*100)+'%';
+  const sides=all===true?['L','R']:all;
+  for(const s of sides){$(s).innerHTML=card(g[s],g.type==='arena'?g[s].w:0);$(s).setAttribute('aria-label',g[s].name)}
+  if(g.type==='arena'){for(const s of ['L','R'])$(s).querySelector('.st')?.remove();for(const s of ['L','R'])if(g[s].w)$(s).querySelector('.im').insertAdjacentHTML('beforeend',`<span class="st">連勝 ${g[s].w}</span>`)}
+}
+function choose(side){
+  if(busy||!G)return;busy=true;
+  const g=G,o=side==='L'?'R':'L',win=g[side],lose=g[o];
+  win.w++;g.done++;g.out.push(lose);lose.stage=g.type==='cup'?g.size:0;
+  $(side).classList.add('win');
+  $(o).classList.add('lose');
+  setTimeout(()=>{
+    $(side).classList.remove('win');
+    if(g.done>=g.total){busy=false;return finish(win)}
+    let changed;
+    if(g.type==='arena'){g[o]=g.pool[g.nx++];pre(g.pool[g.nx]);changed=[o];paint(changed)}
+    else{g.nextR.push(win);g.mi++;changed=['L','R'];paint(true)}
+    for(const s of changed){const el=$(s);el.classList.remove('lose');el.classList.add('enter');void el.offsetWidth;el.classList.remove('enter')}
+    for(const s of ['L','R'])$(s).classList.remove('lose');
+    setTimeout(()=>{busy=false},200);
+  },420);
+}
+$('L').onclick=()=>choose('L');$('R').onclick=()=>choose('R');
+document.addEventListener('keydown',e=>{if(!$('play').classList.contains('on'))return;if(e.key==='ArrowLeft')choose('L');if(e.key==='ArrowRight')choose('R')});
+
+function finish(ch){
+  const g=G,c=cat();
+  const order=[ch,...g.out.slice().reverse()];
+  $('rimg').src=ch.img;$('rimg').onerror=()=>{$('rimg').removeAttribute('src')};$('rname').textContent=rawOf(ch);$('rzh').textContent=zhLine(ch);
+  $('rtag').textContent=`你的${c.n}冠軍`;
+  $('rinfo').textContent=(ch.orig?ch.orig+' · ':'')+(g.type==='arena'?`守擂 ${ch.w} 場`:`連贏 ${ch.w} 場奪冠`)+` · ${chip(ch)}（${srcLine(ch)}）`;
+  let rows;
+  if(g.type==='arena'){
+    rows=order.slice(0,10).map((it,i)=>`<li><span class="p">第 ${i+1} 名</span><img src="${esc(it.img)}" alt="" onerror="this.style.visibility='hidden'"><span class="t">${esc(rawOf(it))}${zhLine(it)?`<small>${esc(zhLine(it))}</small>`:''}</span><span class="w">${it.w} 勝</span></li>`);
+  }else{
+    const lab=(it,i)=>i===0?'冠軍':i===1?'亞軍':it.stage===4?'四強':it.stage===8?'八強':`${it.stage} 強`;
+    rows=order.slice(0,8).map((it,i)=>`<li><span class="p">${lab(it,i)}</span><img src="${esc(it.img)}" alt="" onerror="this.style.visibility='hidden'"><span class="t">${esc(rawOf(it))}${zhLine(it)?`<small>${esc(zhLine(it))}</small>`:''}</span><span class="w">${it.w} 勝</span></li>`);
+  }
+  $('rlist').innerHTML=rows.join('');
+  G.result=order;
+  show('result');
+}
+$('copy').onclick=async()=>{
+  if(!G||!G.result)return;const c=cat();
+  const t=`我的${c.n}二選一（${G.type==='arena'?'擂台制 '+G.total+' 輪':'淘汰賽 '+G.pool.length+' 強'}）\n🏆 冠軍：${full(G.result[0])}\n`+G.result.slice(1,5).map((x,i)=>`${i+2}. ${full(x)}`).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('已複製，可以貼給朋友')}catch(e){
+    const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('已複製')}catch(_){toast('無法複製')}a.remove()}
+};
+$('go').onclick=start;$('again').onclick=start;
+$('home2').onclick=()=>{renderHome();show('home')};
+$('lback').onclick=()=>{renderHome();show('home')};
+$('quit').onclick=()=>$('cf').classList.add('on');
+$('cfno').onclick=()=>$('cf').classList.remove('on');
+$('cfyes').onclick=()=>{$('cf').classList.remove('on');G=null;renderHome();show('home')};
+renderHome();
+}
+</script>
+</body>
+</html>
